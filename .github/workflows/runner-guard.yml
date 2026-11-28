@@ -1,0 +1,28 @@
+name: runner guard
+# Fails if any workflow targets a GitHub-hosted runner label. All jobs here run
+# on the self-hosted ARC scale set `arc-emodeler` (Proxmox k3s, ns
+# arc-runners).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-github-hosted-runners:
+    runs-on: arc-emodeler
+    steps:
+      - uses: actions/checkout@v4
+      - name: No GitHub-hosted runner labels in .github/workflows
+        run: |
+          set -euo pipefail
+          # Pattern is assembled from parts so this file does not match itself.
+          os='(ubuntu|windows|macos)'
+          ver='(latest|slim|[0-9]+([.][0-9]+)?)(-(arm|arm64|xl|large|xlarge|[0-9]+-cores?))?'
+          if grep -rnE "\b${os}-${ver}\b" .github/workflows --include='*.yml' --include='*.yaml'; then
+            echo "::error::GitHub-hosted runner label found above; use runs-on: arc-emodeler"
+            exit 1
+          fi
+          echo "OK: no GitHub-hosted runner labels"
