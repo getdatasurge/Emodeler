@@ -1,0 +1,42 @@
+name: No Hosted Runners Guard
+
+on:
+  push:
+    paths:
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+jobs:
+  guard:
+    name: Scan for GitHub-hosted runs-on values
+    runs-on: arc-emodeler
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan workflows for forbidden hosted runners
+        run: |
+          set -e
+          FORBIDDEN_REGEX='runs-on:[[:space:]]*["'"'"']?(ubuntu-(latest|22\.04|20\.04|24\.04)|windows-(latest|2022|2019|2025)|macos-(latest|13|14|15))["'"'"']?[[:space:]]*$'
+          FOUND=0
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -f "$f" ] || continue
+            if [ "$(basename "$f")" = "no-hosted-runners.yml" ]; then
+              MATCHES=$(grep -nE "$FORBIDDEN_REGEX" "$f" | grep -v '^[0-9]*: *#' || true)
+            else
+              MATCHES=$(grep -nE "$FORBIDDEN_REGEX" "$f" || true)
+            fi
+            if [ -n "$MATCHES" ]; then
+              echo "::error file=$f::Found GitHub-hosted runs-on value(s):"
+              echo "$MATCHES"
+              FOUND=1
+            fi
+          done
+          if [ "$FOUND" -eq 1 ]; then
+            echo "One or more workflow files reference a GitHub-hosted runner."
+            exit 1
+          fi
+          echo "No GitHub-hosted runner references found."
