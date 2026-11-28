@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: arc-emodeler
     defaults:
       run:
         working-directory: backend
@@ -24,7 +24,7 @@ jobs:
         run: python -m pytest -q
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: arc-emodeler
     defaults:
       run:
         working-directory: frontend
